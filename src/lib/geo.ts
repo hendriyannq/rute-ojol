@@ -32,6 +32,26 @@ export function computeBearing(from: LatLng, to: LatLng): number {
   return (brng + 360) % 360;
 }
 
+export function normalizeAngle(deg: number): number {
+  return ((deg % 360) + 360) % 360;
+}
+
+export function angleDiffDegrees(a: number, b: number): number {
+  const diff = ((b - a + 540) % 360) - 180;
+  return Math.abs(diff);
+}
+
+/**
+ * Interpolate smoothly across the 0/360 degree wrap boundary.
+ */
+export function smoothAngle(current: number | null, target: number, factor = 0.45): number {
+  const cleanTarget = normalizeAngle(target);
+  if (current === null || Number.isNaN(current)) return cleanTarget;
+  const cleanCurrent = normalizeAngle(current);
+  const delta = ((cleanTarget - cleanCurrent + 540) % 360) - 180;
+  return normalizeAngle(cleanCurrent + delta * factor);
+}
+
 export function distanceToPolylineMeters(
   point: LatLng,
   polyline: [number, number][]

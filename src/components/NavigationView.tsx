@@ -6,6 +6,7 @@ import {
   ArrowUp,
   CheckCircle2,
   ChevronUp,
+  Compass,
   CornerUpLeft,
   CornerUpRight,
   Flag,
@@ -70,6 +71,8 @@ export function NavigationView({
   onExitNavigation,
 }: NavigationViewProps) {
   const [followGps, setFollowGps] = useState(true);
+  const [rotateWithHeading, setRotateWithHeading] = useState(true);
+  const [recenterCountdown, setRecenterCountdown] = useState(0);
   const [voiceOn, setVoiceOn] = useState(true);
   const [showStepsDrawer, setShowStepsDrawer] = useState(false);
 
@@ -80,6 +83,25 @@ export function NavigationView({
 
   const [stepIndex, setStepIndex] = useState(0);
   const lastRerouteAtRef = useRef(0);
+
+  // Auto-recenter back to driver POV 5 seconds after manual map pan
+  useEffect(() => {
+    if (followGps) {
+      setRecenterCountdown(0);
+      return;
+    }
+    setRecenterCountdown(5);
+    const interval = window.setInterval(() => {
+      setRecenterCountdown((prev) => {
+        if (prev <= 1) {
+          setFollowGps(true);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [followGps]);
 
   const currentStop = stops[activeLegIndex] ?? null;
   const activeSteps: TurnStep[] = useMemo(
@@ -215,6 +237,7 @@ export function NavigationView({
         activeLegIndex={activeLegIndex}
         navMode
         followGps={followGps}
+        rotateWithHeading={rotateWithHeading}
         onUserPanMap={() => setFollowGps(false)}
         className="flex-1"
       />
@@ -282,17 +305,32 @@ export function NavigationView({
       </div>
 
       {/* Floating Map Controls above bottom sheet */}
-      <div className="absolute right-3 bottom-52 z-10 flex flex-col gap-2">
+      <div className="absolute right-3 bottom-52 z-10 flex flex-col items-end gap-2">
         {!followGps && (
           <button
             type="button"
             onClick={() => setFollowGps(true)}
-            className="pressable flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/95 backdrop-blur-md px-3.5 py-2.5 text-xs font-bold text-blue-700 shadow-md animate-modal-pop"
+            className="pressable flex items-center gap-1.5 rounded-full border border-blue-200 bg-white/95 backdrop-blur-md px-3.5 py-2.5 text-xs font-bold text-blue-700 shadow-md animate-modal-pop tabular-nums"
           >
             <LocateFixed className="h-4 w-4" />
-            Pusatkan GPS
+            Pusatkan {recenterCountdown > 0 ? `(${recenterCountdown}d)` : ''}
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => {
+            setRotateWithHeading((v) => !v);
+            setFollowGps(true);
+          }}
+          className={`pressable flex items-center gap-1.5 rounded-full border backdrop-blur-md px-3.5 py-2.5 text-xs font-bold shadow-md ${
+            rotateWithHeading
+              ? 'border-blue-200 bg-white/95 text-blue-700'
+              : 'border-slate-200/80 bg-white/95 text-slate-700'
+          }`}
+        >
+          <Compass className="h-4 w-4" />
+          {rotateWithHeading ? 'POV Arah' : 'Utara Atas'}
+        </button>
         <button
           type="button"
           onClick={onRequestReroute}

@@ -10,6 +10,7 @@ import type {
   WalletTransaction,
 } from './types';
 import { clearWatchSafe, getCurrentPositionSafe, watchPositionSafe } from './lib/geolocation';
+import { angleDiffDegrees, computeBearing, haversineMeters, smoothAngle } from './lib/geo';
 import { calculateFullRoute, optimizeStopsOrder } from './lib/routing';
 import {
   loadDailyTarget,
@@ -113,27 +114,84 @@ export function App() {
     refreshGps();
   }, [refreshGps]);
 
+  const prevNavLocationRef = useRef<LatLng | null>(null);
+  const headingRef = useRef<number | null>(null);
+  const lastGpsHeadingAtRef = useRef(0);
+  const lastCompassAtRef = useRef(0);
+
   useEffect(() => {
     if (!navActive) return;
     let watchId: string | number | null = null;
     let active = true;
+    prevNavLocationRef.current = driverLocation;
+
+    const applySmoothedHeading = (target: number, factor = 0.5) => {
+      const next = smoothAngle(headingRef.current, target, factor);
+      headingRef.current = next;
+      setDriverHeading(next);
+    };
 
     watchPositionSafe((pos) => {
       if (!active) return;
       setDriverLocation(pos.coords);
-      if (pos.heading !== null && !Number.isNaN(pos.heading)) {
-        setDriverHeading(pos.heading);
-      }
       setGpsLocked(true);
+
+      const prev = prevNavLocationRef.current;
+      const moved = prev ? haversineMeters(prev, pos.coords) : 0;
+      const speed = pos.speed ?? 0;
+
+      if (pos.heading !== null && !Number.isNaN(pos.heading) && speed >= 1.2) {
+        lastGpsHeadingAtRef.current = Date.now();
+        applySmoothedHeading(pos.heading, 0.55);
+      } else if (prev && moved >= 4) {
+        lastGpsHeadingAtRef.current = Date.now();
+        applySmoothedHeading(computeBearing(prev, pos.coords), 0.55);
+      }
+
+      if (!prev || moved >= 4) {
+        prevNavLocationRef.current = pos.coords;
+      }
     }).then((id) => {
       watchId = id;
     });
 
+    // Compass fallback when stopped or turning slowly at intersections
+    const handleOrientation = (e: Event) => {
+      if (!active) return;
+      const evt = e as DeviceOrientationEvent & { webkitCompassHeading?: number };
+      const now = Date.now();
+      if (now - lastCompassAtRef.current < 260) return;
+      // Prefer GPS movement heading while actively riding
+      if (now - lastGpsHeadingAtRef.current < 2500) return;
+
+      let compass: number | null = null;
+      if (typeof evt.webkitCompassHeading === 'number' && !Number.isNaN(evt.webkitCompassHeading)) {
+        compass = evt.webkitCompassHeading;
+      } else if (typeof evt.alpha === 'number' && !Number.isNaN(evt.alpha)) {
+        compass = (360 - evt.alpha) % 360;
+      }
+
+      if (compass !== null) {
+        if (
+          headingRef.current === null ||
+          angleDiffDegrees(headingRef.current, compass) >= 4
+        ) {
+          lastCompassAtRef.current = now;
+          applySmoothedHeading(compass, 0.45);
+        }
+      }
+    };
+
+    window.addEventListener('deviceorientationabsolute', handleOrientation);
+    window.addEventListener('deviceorientation', handleOrientation);
+
     return () => {
       active = false;
       clearWatchSafe(watchId);
+      window.removeEventListener('deviceorientationabsolute', handleOrientation);
+      window.removeEventListener('deviceorientation', handleOrientation);
     };
-  }, [navActive]);
+  }, [navActive]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (navActive) return;

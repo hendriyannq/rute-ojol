@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { formatDistance, formatDuration, formatRupiah, parseRupiahInput } from '../format';
 import {
+  angleDiffDegrees,
   buildIndonesianQueryVariants,
   distanceToPolylineMeters,
   extractGoogleMapsShortUrl,
   extractGooglePlaceTitle,
   haversineMeters,
   parseCoordsFromInput,
+  smoothAngle,
 } from '../geo';
 import { formatOsrmInstruction, solveOptimalPickupOrder } from '../routing';
 
@@ -64,6 +66,14 @@ describe('geo parsing, shortlink detection, and Indonesian address cleaning', ()
     const offRoute = { lat: -6.202, lng: 106.805 };
     expect(distanceToPolylineMeters(onRoute, line)).toBeLessThan(2);
     expect(distanceToPolylineMeters(offRoute, line)).toBeGreaterThan(200);
+  });
+
+  it('smoothly interpolates compass angles across 359/0 degree wrap', () => {
+    expect(angleDiffDegrees(350, 10)).toBe(20);
+    const smoothed = smoothAngle(350, 10, 0.5);
+    expect(smoothed).toBeCloseTo(0, 5);
+    const backward = smoothAngle(10, 350, 0.5);
+    expect(backward).toBeCloseTo(0, 5);
   });
 });
 

@@ -31,6 +31,7 @@ interface MapCanvasProps {
   activeLegIndex?: number;
   navMode?: boolean;
   followGps?: boolean;
+  rotateWithHeading?: boolean;
   onUserPanMap?: () => void;
   pickMode?: boolean;
   pickedCoords?: LatLng | null;
@@ -85,6 +86,7 @@ export function MapCanvas({
   activeLegIndex = 0,
   navMode = false,
   followGps = false,
+  rotateWithHeading = true,
   onUserPanMap,
   pickMode = false,
   pickedCoords = null,
@@ -183,8 +185,10 @@ export function MapCanvas({
       }
     });
 
-    map.on('dragstart', () => {
-      onUserPanRef.current?.();
+    map.on('dragstart', (e) => {
+      if (e.originalEvent) {
+        onUserPanRef.current?.();
+      }
     });
 
     map.on('click', (e) => {
@@ -193,14 +197,33 @@ export function MapCanvas({
       }
     });
 
-    // Driver pulse marker
+    // Driver directional marker (navigation chevron in navMode, pulse dot otherwise)
     const driverEl = document.createElement('div');
-    driverEl.className = 'driver-pulse-ring';
-    const dot = document.createElement('div');
-    dot.className = 'driver-pulse-dot';
-    driverEl.appendChild(dot);
+    if (navMode) {
+      driverEl.style.width = '40px';
+      driverEl.style.height = '40px';
+      driverEl.style.borderRadius = '9999px';
+      driverEl.style.background = '#ffffff';
+      driverEl.style.boxShadow = '0 4px 14px rgba(15,23,42,0.28)';
+      driverEl.style.border = '2px solid #e2e8f0';
+      driverEl.style.display = 'flex';
+      driverEl.style.alignItems = 'center';
+      driverEl.style.justifyContent = 'center';
+      driverEl.innerHTML =
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="#2563eb" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L19.5 20.5L12 16.5L4.5 20.5L12 2Z"/></svg>';
+    } else {
+      driverEl.className = 'driver-pulse-ring';
+      const dot = document.createElement('div');
+      dot.className = 'driver-pulse-dot';
+      driverEl.appendChild(dot);
+    }
 
-    driverMarkerRef.current = new maplibregl.Marker({ element: driverEl, anchor: 'center' })
+    driverMarkerRef.current = new maplibregl.Marker({
+      element: driverEl,
+      anchor: 'center',
+      rotationAlignment: navMode ? 'map' : 'viewport',
+      pitchAlignment: navMode ? 'map' : 'viewport',
+    })
       .setLngLat([driverLocation.lng, driverLocation.lat])
       .addTo(map);
 
@@ -223,17 +246,27 @@ export function MapCanvas({
     if (!map) return;
 
     driverMarkerRef.current?.setLngLat([driverLocation.lng, driverLocation.lat]);
+    if (navMode && typeof driverHeading === 'number' && !Number.isNaN(driverHeading)) {
+      driverMarkerRef.current?.setRotation(driverHeading);
+    }
 
     if (navMode && followGps) {
+      const targetBearing = rotateWithHeading
+        ? typeof driverHeading === 'number' && !Number.isNaN(driverHeading)
+          ? driverHeading
+          : map.getBearing()
+        : 0;
+
       map.easeTo({
         center: [driverLocation.lng, driverLocation.lat],
-        zoom: 17.2,
-        pitch: 48,
-        bearing: typeof driverHeading === 'number' && !Number.isNaN(driverHeading) ? driverHeading : map.getBearing(),
-        duration: 600,
+        zoom: 17.5,
+        pitch: rotateWithHeading ? 52 : 25,
+        bearing: targetBearing,
+        padding: { top: 120, bottom: 230, left: 0, right: 0 },
+        duration: 360,
       });
     }
-  }, [driverLocation.lat, driverLocation.lng, driverHeading, navMode, followGps]);
+  }, [driverLocation.lat, driverLocation.lng, driverHeading, navMode, followGps, rotateWithHeading]);
 
   // Update stop markers
   useEffect(() => {
@@ -351,12 +384,17 @@ export function MapCanvas({
     }
   }, [route, navMode, activeLegIndex, pickMode, stops, driverLocation.lat, driverLocation.lng]);
 
-  // Reset tilt when exiting navMode
+  // Reset tilt and padding when exiting navMode
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     if (!navMode) {
-      map.easeTo({ pitch: 0, bearing: 0, duration: 400 });
+      map.easeTo({
+        pitch: 0,
+        bearing: 0,
+        padding: { top: 0, bottom: 0, left: 0, right: 0 },
+        duration: 400,
+      });
     }
   }, [navMode]);
 

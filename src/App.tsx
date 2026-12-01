@@ -33,13 +33,11 @@ const DEFAULT_FALLBACK_COORDS: LatLng = { lat: -6.175392, lng: 106.827153 };
 export function App() {
   const [activeTab, setActiveTab] = useState<'planner' | 'wallet'>('planner');
 
-  // GPS state
   const [driverLocation, setDriverLocation] = useState<LatLng>(DEFAULT_FALLBACK_COORDS);
   const [driverHeading, setDriverHeading] = useState<number | null>(null);
   const [gpsLocked, setGpsLocked] = useState(false);
   const [refreshingGps, setRefreshingGps] = useState(false);
 
-  // Route draft state
   const initialDraft = useMemo(() => loadRouteDraft(), []);
   const [pickups, setPickups] = useState<RouteStop[]>(initialDraft?.pickups ?? []);
   const [customerStop, setCustomerStop] = useState<RouteStop | null>(
@@ -47,30 +45,25 @@ export function App() {
   );
   const [homeStop, setHomeStop] = useState<RouteStop | null>(initialDraft?.homeStop ?? null);
 
-  // Calculated route
   const [route, setRoute] = useState<CalculatedRoute | null>(null);
   const [calculatingRoute, setCalculatingRoute] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
 
-  // Navigation mode
   const [navActive, setNavActive] = useState(false);
   const [activeLegIndex, setActiveLegIndex] = useState(0);
   const [rerouting, setRerouting] = useState(false);
   const [cashierOpen, setCashierOpen] = useState(false);
 
-  // Picker modal
   const [pickerState, setPickerState] = useState<{
     open: boolean;
     role: StopRole;
     editingStop: RouteStop | null;
   }>({ open: false, role: 'pickup', editingStop: null });
 
-  // Persistence: Saved places & Wallet
   const [savedPlaces, setSavedPlaces] = useState<SavedPlace[]>(() => loadSavedPlaces());
   const [transactions, setTransactions] = useState<WalletTransaction[]>(() => loadTransactions());
   const [dailyTarget, setDailyTarget] = useState<number>(() => loadDailyTarget());
 
-  // Toast message
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -87,12 +80,10 @@ export function App() {
     return list;
   }, [pickups, customerStop, homeStop]);
 
-  // Persist route draft
   useEffect(() => {
     saveRouteDraft({ pickups, customerStop, homeStop });
   }, [pickups, customerStop, homeStop]);
 
-  // Persist wallet & saved places
   useEffect(() => {
     saveSavedPlaces(savedPlaces);
   }, [savedPlaces]);
@@ -105,7 +96,6 @@ export function App() {
     saveDailyTarget(dailyTarget);
   }, [dailyTarget]);
 
-  // Initial GPS fetch
   const refreshGps = useCallback(async () => {
     setRefreshingGps(true);
     const pos = await getCurrentPositionSafe();
@@ -123,7 +113,6 @@ export function App() {
     refreshGps();
   }, [refreshGps]);
 
-  // Watch GPS continuously while in navigation mode
   useEffect(() => {
     if (!navActive) return;
     let watchId: string | number | null = null;
@@ -146,7 +135,6 @@ export function App() {
     };
   }, [navActive]);
 
-  // Recalculate route in Planner whenever stops change (when not navigating)
   useEffect(() => {
     if (navActive) return;
     if (orderedStops.length === 0) {
@@ -240,7 +228,6 @@ export function App() {
 
   const handleStartNavigation = async () => {
     if (orderedStops.length === 0) return;
-    // Reset completion state when starting fresh
     const resetPickups = pickups.map((p) => ({ ...p, completed: false, completedAt: undefined }));
     const resetCustomer = customerStop
       ? { ...customerStop, completed: false, completedAt: undefined }
@@ -274,7 +261,6 @@ export function App() {
       const remaining = stopsList.slice(fromIdx);
       const subRoute = await calculateFullRoute(driverLocation, remaining);
 
-      // Stitch dummy empty legs before fromIdx so activeLegIndex remains aligned with stopsList
       const paddedRoute: CalculatedRoute = {
         ...subRoute,
         legGeometries: [
@@ -404,7 +390,7 @@ export function App() {
   const totalDistanceKm = route ? route.totalDistanceMeters / 1000 : 0;
 
   return (
-    <div className="flex h-full w-full flex-col bg-slate-50 text-slate-900 overflow-hidden">
+    <div className="relative flex h-full w-full flex-col bg-[#f6f7f9] text-slate-900 overflow-hidden">
       {/* Main Content */}
       <div className="flex-1 min-h-0 overflow-hidden">
         {navActive ? (
@@ -459,30 +445,36 @@ export function App() {
         )}
       </div>
 
-      {/* Bottom Tab Navigation (hidden during active turn-by-turn navigation) */}
+      {/* Modern Floating Pill Dock */}
       {!navActive && (
-        <nav className="grid grid-cols-2 border-t border-slate-200 bg-white pb-safe">
-          <button
-            type="button"
-            onClick={() => setActiveTab('planner')}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-bold transition ${
-              activeTab === 'planner' ? 'text-emerald-700' : 'text-slate-500'
-            }`}
-          >
-            <Navigation className="h-5 w-5" />
-            Rute & Navigasi
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('wallet')}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-bold transition ${
-              activeTab === 'wallet' ? 'text-emerald-700' : 'text-slate-500'
-            }`}
-          >
-            <Wallet className="h-5 w-5" />
-            Dompet & Bensin
-          </button>
-        </nav>
+        <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-30 flex justify-center px-5 pb-safe">
+          <nav className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.1)]">
+            <button
+              type="button"
+              onClick={() => setActiveTab('planner')}
+              className={`pressable flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold transition-all duration-200 ${
+                activeTab === 'planner'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <Navigation className="h-4 w-4" />
+              Rute
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('wallet')}
+              className={`pressable flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold transition-all duration-200 ${
+                activeTab === 'wallet'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <Wallet className="h-4 w-4" />
+              Dompet
+            </button>
+          </nav>
+        </div>
       )}
 
       {/* Location Picker Modal */}
@@ -511,7 +503,7 @@ export function App() {
 
       {/* Floating Toast */}
       {toast && (
-        <div className="pointer-events-none fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-lg">
+        <div className="pointer-events-none fixed top-16 left-1/2 z-50 rounded-full bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-bold text-white shadow-lg animate-toast-drop">
           {toast}
         </div>
       )}

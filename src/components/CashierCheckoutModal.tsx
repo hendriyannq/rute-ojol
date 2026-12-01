@@ -96,15 +96,17 @@ export function CashierCheckoutModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-50">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#f6f7f9] animate-sheet-up">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 pt-safe">
+      <div className="flex items-center justify-between border-b border-slate-200/70 bg-white/95 backdrop-blur-md px-4 py-3 pt-safe">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-            <Receipt className="h-5 w-5" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+            <Receipt className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-slate-900">Kasir & Totalan Pelanggan</h2>
+            <h2 className="text-base font-extrabold tracking-tight text-slate-900">
+              Kasir Pelanggan
+            </h2>
             <p className="text-xs text-slate-500">
               {customerStop?.name ?? 'Titik Serah Pelanggan'}
             </p>
@@ -113,39 +115,39 @@ export function CashierCheckoutModal({
         <button
           type="button"
           onClick={onClose}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700"
+          className="pressable flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700"
           aria-label="Tutup kasir"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Scrollable Body */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+      {/* Body */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 no-scrollbar">
         {/* 1. Breakdown per Lokasi */}
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
+        <div className="card-minimal rounded-3xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Rincian Pesanan per Lokasi
             </h3>
-            <span className="text-xs font-bold text-slate-900 tabular-nums">
+            <span className="text-xs font-extrabold text-slate-900 tabular-nums">
               {formatRupiah(subtotalOrders)}
             </span>
           </div>
 
           {pickups.length === 0 ? (
-            <p className="text-xs text-slate-500">Tidak ada pesanan belanja (hanya antar).</p>
+            <p className="text-xs text-slate-500">Tidak ada belanja (hanya antar).</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {pickups.map((stop, idx) => (
-                <div key={stop.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
+                <div key={stop.id} className="py-2.5 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-slate-900">
                         {idx + 1}. {stop.name}
                       </p>
                       {stop.orderItems && (
-                        <p className="text-xs text-slate-600">{stop.orderItems}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{stop.orderItems}</p>
                       )}
                     </div>
                     <div className="w-32 shrink-0">
@@ -157,7 +159,7 @@ export function CashierCheckoutModal({
                           onUpdatePickupTotal(stop.id, parseRupiahInput(e.target.value))
                         }
                         placeholder="0"
-                        className="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-right text-sm font-bold tabular-nums text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-right text-sm font-bold tabular-nums text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
                       />
                     </div>
                   </div>
@@ -168,9 +170,9 @@ export function CashierCheckoutModal({
         </div>
 
         {/* 2. Ongkir & Biaya Lainnya */}
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3.5">
+        <div className="card-minimal rounded-3xl p-4 space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
               Ongkir yang Ditetapkan (Rp)
             </label>
             <input
@@ -179,15 +181,15 @@ export function CashierCheckoutModal({
               value={ongkirInput}
               onChange={(e) => setOngkirInput(e.target.value.replace(/[^\d]/g, ''))}
               placeholder="Contoh: 15000"
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-base font-extrabold tabular-nums text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 px-4 py-3 text-lg font-black tabular-nums text-slate-900 transition focus:border-emerald-500 focus:bg-white focus:outline-none"
             />
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
               {[10000, 15000, 20000, 25000, 30000].map((val) => (
                 <button
                   key={val}
                   type="button"
                   onClick={() => setOngkirInput(String(val))}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 active:bg-slate-200 tabular-nums"
+                  className="pressable rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 tabular-nums"
                 >
                   {formatRupiah(val)}
                 </button>
@@ -195,17 +197,17 @@ export function CashierCheckoutModal({
             </div>
           </div>
 
-          <div className="border-t border-slate-100 pt-3 space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wide text-slate-600">
+          <div className="border-t border-slate-100 pt-3.5 space-y-2.5">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Biaya Lainnya (Parkir, Bungkus, dll)
             </label>
 
             {otherFees.map((fee) => (
               <div
                 key={fee.id}
-                className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-2xl bg-slate-50 px-3.5 py-2 text-xs animate-fade-slide"
               >
-                <span className="font-semibold text-slate-800">{fee.label}</span>
+                <span className="font-bold text-slate-800">{fee.label}</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-900 tabular-nums">
                     {formatRupiah(fee.amount)}
@@ -215,7 +217,7 @@ export function CashierCheckoutModal({
                     onClick={() =>
                       setOtherFees((prev) => prev.filter((item) => item.id !== fee.id))
                     }
-                    className="text-red-600 p-0.5"
+                    className="pressable text-red-500 p-1"
                     aria-label="Hapus biaya"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -229,8 +231,8 @@ export function CashierCheckoutModal({
                 type="text"
                 value={newFeeLabel}
                 onChange={(e) => setNewFeeLabel(e.target.value)}
-                placeholder="Nama (mis: Parkir)"
-                className="flex-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none"
+                placeholder="Mis: Parkir"
+                className="flex-1 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
               />
               <input
                 type="text"
@@ -238,12 +240,12 @@ export function CashierCheckoutModal({
                 value={newFeeAmount}
                 onChange={(e) => setNewFeeAmount(e.target.value.replace(/[^\d]/g, ''))}
                 placeholder="Nominal"
-                className="w-28 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold tabular-nums text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none"
+                className="w-28 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs font-bold tabular-nums text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
               />
               <button
                 type="button"
                 onClick={handleAddFee}
-                className="flex items-center justify-center rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white active:bg-slate-800"
+                className="pressable flex items-center justify-center rounded-2xl bg-slate-900 px-3.5 py-2 text-white"
                 aria-label="Tambah biaya"
               >
                 <Plus className="h-4 w-4" />
@@ -252,46 +254,46 @@ export function CashierCheckoutModal({
           </div>
         </div>
 
-        {/* 3. Grand Total Card */}
-        <div className="rounded-xl border-2 border-slate-900 bg-white p-4 space-y-2">
-          <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+        {/* 3. Receipt Grand Total */}
+        <div className="rounded-3xl bg-slate-900 p-5 text-white shadow-md space-y-2.5">
+          <div className="flex justify-between text-xs text-slate-300 tabular-nums">
             <span>Total Semua Pesanan</span>
-            <span className="font-semibold text-slate-900">{formatRupiah(subtotalOrders)}</span>
+            <span className="font-semibold text-white">{formatRupiah(subtotalOrders)}</span>
           </div>
-          <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+          <div className="flex justify-between text-xs text-slate-300 tabular-nums">
             <span>Ongkir</span>
-            <span className="font-semibold text-slate-900">{formatRupiah(ongkir)}</span>
+            <span className="font-semibold text-emerald-400">{formatRupiah(ongkir)}</span>
           </div>
           {totalOtherFees > 0 && (
-            <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+            <div className="flex justify-between text-xs text-slate-300 tabular-nums">
               <span>Biaya Lainnya</span>
-              <span className="font-semibold text-slate-900">{formatRupiah(totalOtherFees)}</span>
+              <span className="font-semibold text-white">{formatRupiah(totalOtherFees)}</span>
             </div>
           )}
-          <div className="flex items-baseline justify-between border-t border-slate-200 pt-2.5">
-            <span className="text-sm font-extrabold uppercase text-slate-900">
+          <div className="flex items-baseline justify-between border-t border-dashed border-slate-700 pt-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
               Total Keseluruhan
             </span>
-            <span className="text-2xl font-black text-slate-900 tabular-nums">
+            <span className="text-2xl font-black tracking-tight text-white tabular-nums">
               {formatRupiah(grandTotal)}
             </span>
           </div>
         </div>
 
-        {/* 4. Uang Pas atau Kembalian */}
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
+        {/* 4. Uang Pas / Kembalian */}
+        <div className="card-minimal rounded-3xl p-4 space-y-3.5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Pembayaran Pelanggan
           </p>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => setPaymentMethod('exact')}
-              className={`flex items-center justify-center gap-1.5 rounded-xl border py-3 text-sm font-bold transition ${
+              className={`pressable flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition ${
                 paymentMethod === 'exact'
-                  ? 'border-emerald-600 bg-emerald-600 text-white'
-                  : 'border-slate-300 bg-white text-slate-700'
+                  ? 'bg-white text-emerald-700 shadow-xs'
+                  : 'text-slate-500'
               }`}
             >
               <CheckCircle2 className="h-4 w-4" />
@@ -300,10 +302,10 @@ export function CashierCheckoutModal({
             <button
               type="button"
               onClick={() => setPaymentMethod('change')}
-              className={`flex items-center justify-center gap-1.5 rounded-xl border py-3 text-sm font-bold transition ${
+              className={`pressable flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition ${
                 paymentMethod === 'change'
-                  ? 'border-blue-600 bg-blue-600 text-white'
-                  : 'border-slate-300 bg-white text-slate-700'
+                  ? 'bg-white text-blue-700 shadow-xs'
+                  : 'text-slate-500'
               }`}
             >
               <Banknote className="h-4 w-4" />
@@ -312,9 +314,9 @@ export function CashierCheckoutModal({
           </div>
 
           {paymentMethod === 'change' && (
-            <div className="space-y-3 pt-1">
+            <div className="space-y-3 pt-1 animate-fade-slide">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                <label className="block text-xs font-bold text-slate-600 mb-1.5">
                   Uang dari Pelanggan (Rp)
                 </label>
                 <input
@@ -323,15 +325,15 @@ export function CashierCheckoutModal({
                   value={customerPaidInput}
                   onChange={(e) => setCustomerPaidInput(e.target.value.replace(/[^\d]/g, ''))}
                   placeholder="Ketik nominal uang pelanggan"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-lg font-extrabold tabular-nums text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 px-4 py-3 text-lg font-black tabular-nums text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
                 />
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {[50000, 100000, 150000, 200000].map((val) => (
                     <button
                       key={val}
                       type="button"
                       onClick={() => setCustomerPaidInput(String(val))}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 active:bg-slate-200 tabular-nums"
+                      className="pressable rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 tabular-nums"
                     >
                       {formatRupiah(val)}
                     </button>
@@ -341,19 +343,19 @@ export function CashierCheckoutModal({
 
               {customerPaid > 0 && (
                 <div
-                  className={`rounded-xl border p-3.5 ${
+                  className={`rounded-2xl border p-4 animate-modal-pop ${
                     isInsufficient
-                      ? 'border-red-300 bg-red-50 text-red-900'
-                      : 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                      ? 'border-red-200 bg-red-50 text-red-900'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-950'
                   }`}
                 >
-                  <p className="text-xs font-bold uppercase tracking-wide">
-                    {isInsufficient ? 'Uang Pelanggan Kurang' : 'Kembalian yang Harus Diberikan'}
+                  <p className="text-[11px] font-bold uppercase tracking-wider">
+                    {isInsufficient ? 'Uang Pelanggan Kurang' : 'Kembalian untuk Pelanggan'}
                   </p>
                   <p className="mt-0.5 text-2xl font-black tabular-nums">
                     {formatRupiah(Math.abs(changeAmount))}
                   </p>
-                  <p className="mt-1 text-xs opacity-80 tabular-nums">
+                  <p className="mt-1 text-xs opacity-75 tabular-nums">
                     {formatRupiah(customerPaid)} - {formatRupiah(grandTotal)}
                   </p>
                 </div>
@@ -364,12 +366,12 @@ export function CashierCheckoutModal({
       </div>
 
       {/* Bottom Save Button */}
-      <div className="border-t border-slate-200 bg-white p-4 pb-safe">
+      <div className="border-t border-slate-200/70 bg-white/95 backdrop-blur-md p-4 pb-safe">
         <button
           type="button"
           disabled={isInsufficient}
           onClick={handleFinish}
-          className="w-full rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-sm disabled:opacity-40 active:bg-emerald-700"
+          className="pressable w-full rounded-2xl bg-emerald-600 py-4 text-sm font-extrabold text-white shadow-sm disabled:opacity-40"
         >
           {hasHomeStop
             ? 'Simpan Ongkir ke Dompet & Lanjut Pulang'

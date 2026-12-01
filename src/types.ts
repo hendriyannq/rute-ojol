@@ -102,5 +102,6 @@ export interface SearchPlaceResult {
   name: string;
   address: string;
   coords: LatLng;
-  source: 'photon' | 'nominatim' | 'parsed' | 'map';
+  source: 'photon' | 'nominatim' | 'parsed' | 'gmaps' | 'map';
+  isApproxArea?: boolean;
 }

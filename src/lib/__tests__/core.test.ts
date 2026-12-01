@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { formatDistance, formatDuration, formatRupiah, parseRupiahInput } from '../format';
-import { distanceToPolylineMeters, haversineMeters, parseCoordsFromInput } from '../geo';
+import {
+  buildIndonesianQueryVariants,
+  distanceToPolylineMeters,
+  extractGoogleMapsShortUrl,
+  extractGooglePlaceTitle,
+  haversineMeters,
+  parseCoordsFromInput,
+} from '../geo';
 import { formatOsrmInstruction, solveOptimalPickupOrder } from '../routing';
 
 describe('format helpers', () => {
@@ -20,16 +27,32 @@ describe('format helpers', () => {
   });
 });
 
-describe('geo parsing and off-route distance', () => {
-  it('parses raw coordinates and Google Maps URLs', () => {
+describe('geo parsing, shortlink detection, and Indonesian address cleaning', () => {
+  it('parses raw coordinates and Google Maps URLs including !3d!4d', () => {
     expect(parseCoordsFromInput('-6.2088, 106.8456')).toEqual({ lat: -6.2088, lng: 106.8456 });
     expect(
       parseCoordsFromInput('https://www.google.com/maps/@-6.175392,106.827153,17z')
     ).toEqual({ lat: -6.175392, lng: 106.827153 });
     expect(
-      parseCoordsFromInput('https://maps.google.com/?q=-7.257472,112.752090')
-    ).toEqual({ lat: -7.257472, lng: 112.75209 });
-    expect(parseCoordsFromInput('Warung Bakso')).toBeNull();
+      parseCoordsFromInput(
+        'https://www.google.com/maps/place/Jl.+Setara+2+49-35,+Tanjung,+Kec.+Lamongan,+Kabupaten+Lamongan,+Jawa+Timur+62218/data=!4m6!3m5!1s0x2e77f0d43aefe061:0xc19c7b25fecb594c!7e2!8m2!3d-7.120048!4d112.3852852'
+      )
+    ).toEqual({ lat: -7.120048, lng: 112.3852852 });
+    expect(extractGooglePlaceTitle(
+      'https://www.google.com/maps/place/Jl.+Setara+2+49-35,+Tanjung,+Kec.+Lamongan/data=!3d-7.12!4d112.38'
+    )).toBe('Jl. Setara 2 49-35, Tanjung, Kec. Lamongan');
+    expect(
+      extractGoogleMapsShortUrl('Nih lokasinya https://maps.app.goo.gl/x7N3eFC6FGoqysNs8 kak')
+    ).toBe('https://maps.app.goo.gl/x7N3eFC6FGoqysNs8');
+  });
+
+  it('builds clean Indonesian address query variants for verbose Google Maps strings', () => {
+    const variants = buildIndonesianQueryVariants(
+      'Jl. Setara 2 49-35, Tanjung, Kec. Lamongan, Kabupaten Lamongan, Jawa Timur 62218'
+    );
+    expect(variants).toContain('Jl. Setara 2, Tanjung, Lamongan, Jawa Timur');
+    expect(variants).toContain('Jl. Setara 2, Tanjung, Lamongan');
+    expect(variants).toContain('Tanjung, Lamongan');
   });
 
   it('computes short distance to route segment accurately', () => {
@@ -46,13 +69,11 @@ describe('geo parsing and off-route distance', () => {
 
 describe('route optimizer (TSP with fixed start and customer end)', () => {
   it('orders pickups along shortest path from start to customer', () => {
-    // Line along equator-like coordinates: Start(0) -> A(1) -> B(2) -> C(3) -> Customer(4)
-    // Given in scrambled order: B, C, A
     const pts = [
       { lat: -6.2, lng: 106.8 }, // 0: start
-      { lat: -6.2, lng: 106.84 }, // 1: B (middle-far)
-      { lat: -6.2, lng: 106.86 }, // 2: C (closest to customer)
-      { lat: -6.2, lng: 106.81 }, // 3: A (closest to start)
+      { lat: -6.2, lng: 106.84 }, // 1: B
+      { lat: -6.2, lng: 106.86 }, // 2: C
+      { lat: -6.2, lng: 106.81 }, // 3: A
       { lat: -6.2, lng: 106.88 }, // 4: customer anchor
     ];
     const matrix = pts.map((a) => pts.map((b) => haversineMeters(a, b)));

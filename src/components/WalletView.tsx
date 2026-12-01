@@ -34,22 +34,22 @@ const TYPE_META: Record<
   ongkir: {
     label: 'Ongkir',
     isIncome: true,
-    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
   },
   tips: {
-    label: 'Tips / Bonus',
+    label: 'Tips',
     isIncome: true,
-    badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
+    badgeClass: 'bg-blue-50 text-blue-800 border-blue-200/80',
   },
   bensin: {
     label: 'Bensin',
     isIncome: false,
-    badgeClass: 'bg-red-50 text-red-800 border-red-200',
+    badgeClass: 'bg-red-50 text-red-800 border-red-200/80',
   },
   pengeluaran: {
-    label: 'Pengeluaran',
+    label: 'Keluar',
     isIncome: false,
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
   },
 };
 
@@ -95,7 +95,8 @@ export function WalletView({
   });
 
   const netBalance = totalIncome - totalExpense;
-  const targetProgress = dailyTarget > 0 ? Math.min(100, Math.max(0, Math.round((todayNet / dailyTarget) * 100))) : 0;
+  const targetProgress =
+    dailyTarget > 0 ? Math.min(100, Math.max(0, Math.round((todayNet / dailyTarget) * 100))) : 0;
 
   const openModal = (mode: 'income' | 'expense') => {
     setModalMode(mode);
@@ -124,7 +125,6 @@ export function WalletView({
     setModalMode(null);
   };
 
-  // Group transactions by date string
   const grouped = transactions.reduce<Array<{ dateLabel: string; items: WalletTransaction[] }>>(
     (acc, tx) => {
       const label = formatDateGroup(tx.createdAt);
@@ -137,40 +137,42 @@ export function WalletView({
   );
 
   return (
-    <div className="flex h-full flex-col bg-slate-50">
+    <div className="flex h-full flex-col bg-[#f6f7f9] animate-fade-slide">
       {/* Header */}
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 pt-safe">
+      <header className="flex items-center justify-between bg-white/90 backdrop-blur-md border-b border-slate-200/70 px-4 py-3 pt-safe">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-xs">
             <Wallet className="h-4 w-4" />
           </div>
           <div>
-            <h1 className="text-sm font-bold text-slate-900">Dompet & Penghasilan</h1>
-            <p className="text-[11px] text-slate-500">Catat ongkir & potongan bensin</p>
+            <h1 className="text-sm font-extrabold tracking-tight text-slate-900">Dompet Ojol</h1>
+            <p className="text-[11px] font-medium text-slate-500">Ongkir masuk & potongan bensin</p>
           </div>
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-8">
+      <div className="flex-1 overflow-y-auto px-4 pt-3.5 pb-28 space-y-4 no-scrollbar">
         {/* Main Balance Card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-4">
+        <div className="card-minimal rounded-3xl p-5 space-y-4">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Total Saldo Bersih
               </p>
               <p
-                className={`mt-1 text-3xl font-black tabular-nums ${
+                className={`mt-1 text-3xl font-black tracking-tight tabular-nums ${
                   netBalance < 0 ? 'text-red-600' : 'text-slate-900'
                 }`}
               >
                 {formatRupiah(netBalance)}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-[11px] font-semibold text-slate-500">Bersih Hari Ini</p>
+            <div className="rounded-2xl bg-slate-50 px-3 py-2 text-right border border-slate-100">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Hari Ini
+              </p>
               <p
-                className={`text-base font-extrabold tabular-nums ${
+                className={`text-sm font-extrabold tabular-nums ${
                   todayNet < 0 ? 'text-red-600' : 'text-emerald-700'
                 }`}
               >
@@ -179,41 +181,40 @@ export function WalletView({
             </div>
           </div>
 
-          {/* Income vs Expense Strip */}
-          <div className="grid grid-cols-2 gap-2.5 pt-1">
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200/80 p-3">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200/60 p-3.5">
               <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-800">
                 <ArrowDownLeft className="h-3.5 w-3.5" />
-                Total Pemasukan
+                Pemasukan
               </div>
-              <p className="mt-1 text-sm font-extrabold text-emerald-950 tabular-nums">
+              <p className="mt-1 text-base font-black text-emerald-950 tabular-nums">
                 {formatRupiah(totalIncome)}
               </p>
-              <p className="text-[11px] text-emerald-700 tabular-nums">
-                Hari ini: {formatRupiah(todayIncome)}
+              <p className="text-[11px] font-medium text-emerald-700 tabular-nums mt-0.5">
+                Hari ini {formatRupiah(todayIncome)}
               </p>
             </div>
 
-            <div className="rounded-xl bg-red-50 border border-red-200/80 p-3">
+            <div className="rounded-2xl bg-red-50/80 border border-red-200/60 p-3.5">
               <div className="flex items-center gap-1 text-[11px] font-bold text-red-800">
                 <ArrowUpRight className="h-3.5 w-3.5" />
                 Bensin & Keluar
               </div>
-              <p className="mt-1 text-sm font-extrabold text-red-950 tabular-nums">
+              <p className="mt-1 text-base font-black text-red-950 tabular-nums">
                 {formatRupiah(totalExpense)}
               </p>
-              <p className="text-[11px] text-red-700 tabular-nums">
-                Bensin hari ini: {formatRupiah(todayFuel)}
+              <p className="text-[11px] font-medium text-red-700 tabular-nums mt-0.5">
+                Bensin {formatRupiah(todayFuel)}
               </p>
             </div>
           </div>
 
-          {/* Daily Target Progress */}
-          <div className="border-t border-slate-100 pt-3 space-y-2">
+          {/* Target Progress */}
+          <div className="border-t border-slate-100 pt-3.5 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+              <span className="flex items-center gap-1.5 font-semibold text-slate-600">
                 <Target className="h-3.5 w-3.5 text-blue-600" />
-                Target Harian: <b className="tabular-nums">{formatRupiah(dailyTarget)}</b>
+                Target Harian: <b className="text-slate-900 tabular-nums">{formatRupiah(dailyTarget)}</b>
               </span>
               <button
                 type="button"
@@ -234,7 +235,7 @@ export function WalletView({
                   inputMode="numeric"
                   value={targetDraft}
                   onChange={(e) => setTargetDraft(e.target.value.replace(/[^\d]/g, ''))}
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-bold tabular-nums"
+                  className="flex-1 rounded-2xl border border-slate-200 px-3.5 py-2 text-sm font-bold tabular-nums"
                 />
                 <button
                   type="button"
@@ -242,7 +243,7 @@ export function WalletView({
                     onUpdateDailyTarget(parseRupiahInput(targetDraft));
                     setEditingTarget(false);
                   }}
-                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white"
+                  className="pressable rounded-2xl bg-slate-900 px-4 py-2 text-xs font-bold text-white"
                 >
                   Simpan
                 </button>
@@ -250,7 +251,7 @@ export function WalletView({
             ) : (
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-500 ease-out"
                   style={{ width: `${targetProgress}%` }}
                 />
               </div>
@@ -258,12 +259,12 @@ export function WalletView({
           </div>
         </div>
 
-        {/* Quick Actions */}
+        {/* Action Buttons */}
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => openModal('income')}
-            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-xs active:bg-emerald-700"
+            className="pressable flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 text-xs font-extrabold text-white shadow-xs"
           >
             <Plus className="h-4 w-4" />
             Catat Ongkir
@@ -271,40 +272,40 @@ export function WalletView({
           <button
             type="button"
             onClick={() => openModal('expense')}
-            className="flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white py-3.5 text-sm font-bold text-red-700 shadow-xs active:bg-red-50"
+            className="pressable flex items-center justify-center gap-2 rounded-2xl border border-red-200 bg-white py-3.5 text-xs font-extrabold text-red-700 shadow-2xs"
           >
             <Fuel className="h-4 w-4" />
             Beli Bensin / Keluar
           </button>
         </div>
 
-        {/* History List */}
+        {/* History */}
         <div className="space-y-3">
-          <h2 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+          <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Riwayat Transaksi
           </h2>
 
           {grouped.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-xs text-slate-500">
-              Belum ada catatan penghasilan atau bensin. Selesaikan orderan dari menu Rute atau klik tombol di atas.
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white/80 p-7 text-center text-xs text-slate-500">
+              Belum ada catatan. Selesaikan orderan dari menu Rute atau catat ongkir & bensin di atas.
             </div>
           ) : (
             grouped.map((group) => (
               <div key={group.dateLabel} className="space-y-2">
-                <p className="text-xs font-bold text-slate-500 px-0.5">{group.dateLabel}</p>
-                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+                <p className="text-xs font-bold text-slate-500 px-1">{group.dateLabel}</p>
+                <div className="card-minimal divide-y divide-slate-100 rounded-3xl overflow-hidden">
                   {group.items.map((tx) => {
                     const meta = TYPE_META[tx.type];
                     return (
-                      <div key={tx.id} className="flex items-center justify-between gap-3 p-3.5">
+                      <div key={tx.id} className="flex items-center justify-between gap-3 p-4">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${meta.badgeClass}`}
+                              className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${meta.badgeClass}`}
                             >
                               {meta.label}
                             </span>
-                            <span className="text-[11px] text-slate-400 tabular-nums">
+                            <span className="text-[11px] font-medium text-slate-400 tabular-nums">
                               {formatTimeShort(tx.createdAt)}
                             </span>
                           </div>
@@ -312,15 +313,15 @@ export function WalletView({
                             {tx.title}
                           </p>
                           {tx.note && (
-                            <p className="text-xs text-slate-500 truncate">{tx.note}</p>
+                            <p className="text-xs text-slate-500 truncate mt-0.5">{tx.note}</p>
                           )}
                           {tx.tripSummary && (
                             <button
                               type="button"
                               onClick={() => setSelectedReceipt(tx.tripSummary!)}
-                              className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-blue-600"
+                              className="pressable mt-1.5 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700"
                             >
-                              <Receipt className="h-3 w-3" /> Lihat Rincian Struk
+                              <Receipt className="h-3 w-3" /> Lihat Struk
                             </button>
                           )}
                         </div>
@@ -337,7 +338,7 @@ export function WalletView({
                           <button
                             type="button"
                             onClick={() => onDeleteTransaction(tx.id)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:text-red-600 active:bg-slate-100"
+                            className="pressable rounded-full p-1.5 text-slate-400 hover:text-red-600"
                             aria-label="Hapus transaksi"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -353,10 +354,11 @@ export function WalletView({
         </div>
       </div>
 
-      {/* Add Income / Expense Modal */}
+      {/* Add Income / Expense Sheet */}
       {modalMode && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
-          <div className="w-full max-w-lg rounded-t-2xl bg-white p-4 pb-safe shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px]">
+          <div className="w-full max-w-lg rounded-t-3xl bg-white p-5 pb-safe shadow-2xl space-y-4 animate-sheet-up">
+            <div className="mx-auto h-1 w-10 rounded-full bg-slate-200" />
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-slate-900">
                 {modalMode === 'income' ? 'Catat Pemasukan' : 'Catat Pengeluaran'}
@@ -364,13 +366,13 @@ export function WalletView({
               <button
                 type="button"
                 onClick={() => setModalMode(null)}
-                className="rounded-full border border-slate-200 p-2 text-slate-600"
+                className="pressable rounded-full bg-slate-100 p-2 text-slate-600"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
               {(modalMode === 'income' ? (['ongkir', 'tips'] as const) : (['bensin', 'pengeluaran'] as const)).map(
                 (t) => (
                   <button
@@ -388,10 +390,8 @@ export function WalletView({
                               : 'Pengeluaran Lain'
                       );
                     }}
-                    className={`rounded-xl border py-2.5 text-xs font-bold ${
-                      txType === t
-                        ? 'border-slate-900 bg-slate-900 text-white'
-                        : 'border-slate-200 bg-white text-slate-700'
+                    className={`pressable rounded-xl py-2 text-xs font-extrabold transition ${
+                      txType === t ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
                     }`}
                   >
                     {TYPE_META[t].label}
@@ -401,7 +401,7 @@ export function WalletView({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Nominal (Rp)</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1.5">Nominal (Rp)</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -409,16 +409,16 @@ export function WalletView({
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value.replace(/[^\d]/g, ''))}
                 placeholder="0"
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-xl font-black tabular-nums text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xl font-black tabular-nums text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
               />
               {modalMode === 'expense' && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {[10000, 15000, 20000, 30000, 50000].map((val) => (
                     <button
                       key={val}
                       type="button"
                       onClick={() => setAmountInput(String(val))}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 tabular-nums"
+                      className="pressable rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 tabular-nums"
                     >
                       {formatRupiah(val)}
                     </button>
@@ -434,7 +434,7 @@ export function WalletView({
                   type="text"
                   value={titleInput}
                   onChange={(e) => setTitleInput(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900"
                 />
               </div>
               <div>
@@ -446,7 +446,7 @@ export function WalletView({
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="Contoh: Pertalite 2 liter"
-                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900"
                 />
               </div>
             </div>
@@ -455,7 +455,7 @@ export function WalletView({
               type="button"
               onClick={handleSaveTx}
               disabled={parseRupiahInput(amountInput) <= 0}
-              className="w-full rounded-xl bg-slate-900 py-3.5 text-sm font-bold text-white disabled:opacity-40"
+              className="pressable w-full rounded-2xl bg-slate-900 py-3.5 text-sm font-extrabold text-white disabled:opacity-40"
             >
               Simpan Catatan
             </button>
@@ -463,21 +463,22 @@ export function WalletView({
         </div>
       )}
 
-      {/* Trip Receipt Detail Modal */}
+      {/* Trip Receipt Modal */}
       {selectedReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-xl space-y-3 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl space-y-3.5 max-h-[85vh] overflow-y-auto animate-modal-pop">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">Rincian Struk Orderan</h3>
                 <p className="text-xs text-slate-500">
-                  {selectedReceipt.customerName ?? 'Pelanggan'} • {selectedReceipt.totalDistanceKm.toFixed(1)} km
+                  {selectedReceipt.customerName ?? 'Pelanggan'} •{' '}
+                  {selectedReceipt.totalDistanceKm.toFixed(1)} km
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedReceipt(null)}
-                className="rounded-full border border-slate-200 p-1.5 text-slate-600"
+                className="pressable rounded-full bg-slate-100 p-2 text-slate-600"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -499,22 +500,24 @@ export function WalletView({
               ))}
             </div>
 
-            <div className="border-t border-slate-200 pt-2.5 space-y-1 text-xs tabular-nums">
+            <div className="border-t border-dashed border-slate-200 pt-3 space-y-1.5 text-xs tabular-nums">
               <div className="flex justify-between">
-                <span className="text-slate-600">Subtotal Pesanan</span>
+                <span className="text-slate-500">Subtotal Pesanan</span>
                 <span className="font-semibold">{formatRupiah(selectedReceipt.subtotalOrders)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Ongkir</span>
-                <span className="font-bold text-emerald-700">{formatRupiah(selectedReceipt.ongkir)}</span>
+                <span className="text-slate-500">Ongkir</span>
+                <span className="font-bold text-emerald-700">
+                  {formatRupiah(selectedReceipt.ongkir)}
+                </span>
               </div>
               {selectedReceipt.otherFees.map((fee) => (
                 <div key={fee.id} className="flex justify-between">
-                  <span className="text-slate-600">{fee.label}</span>
+                  <span className="text-slate-500">{fee.label}</span>
                   <span className="font-semibold">{formatRupiah(fee.amount)}</span>
                 </div>
               ))}
-              <div className="flex justify-between border-t border-slate-200 pt-1.5 text-sm font-black text-slate-900">
+              <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-black text-slate-900">
                 <span>Total Tagihan</span>
                 <span>{formatRupiah(selectedReceipt.grandTotal)}</span>
               </div>

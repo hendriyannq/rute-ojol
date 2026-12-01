@@ -2,6 +2,8 @@ import { useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Bike,
+  Droplets,
   Fuel,
   Plus,
   Receipt,
@@ -10,7 +12,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import type { TripReceipt, WalletTransaction, WalletTransactionType } from '../types';
+import type { TripReceipt, VehicleSettings, WalletTransaction, WalletTransactionType } from '../types';
 import {
   formatDateGroup,
   formatRupiah,
@@ -18,10 +20,13 @@ import {
   parseRupiahInput,
   uid,
 } from '../lib/format';
+import { getOilStatus } from '../lib/motor';
 
 interface WalletViewProps {
   transactions: WalletTransaction[];
   dailyTarget: number;
+  vehicleSettings: VehicleSettings;
+  onOpenMotorSettings: () => void;
   onUpdateDailyTarget: (target: number) => void;
   onAddTransaction: (tx: WalletTransaction) => void;
   onDeleteTransaction: (id: string) => void;
@@ -56,10 +61,13 @@ const TYPE_META: Record<
 export function WalletView({
   transactions,
   dailyTarget,
+  vehicleSettings,
+  onOpenMotorSettings,
   onUpdateDailyTarget,
   onAddTransaction,
   onDeleteTransaction,
 }: WalletViewProps) {
+  const oilStatus = getOilStatus(vehicleSettings);
   const [modalMode, setModalMode] = useState<'income' | 'expense' | null>(null);
   const [txType, setTxType] = useState<WalletTransactionType>('ongkir');
   const [titleInput, setTitleInput] = useState('');
@@ -277,6 +285,85 @@ export function WalletView({
             <Fuel className="h-4 w-4" />
             Beli Bensin / Keluar
           </button>
+        </div>
+
+        {/* Motor, Jarak Hari Ini & Pengingat Oli */}
+        <div className="card-minimal rounded-3xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-800">
+                <Bike className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-slate-900 truncate">
+                  {vehicleSettings.motorName}
+                </p>
+                <p className="text-[11px] text-slate-500 tabular-nums">
+                  {vehicleSettings.kmPerLiter} km/L • {formatRupiah(vehicleSettings.fuelPricePerLiter)}/L
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenMotorSettings}
+              className="pressable shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700"
+            >
+              Atur Motor
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
+            <div className="rounded-2xl bg-slate-50 px-3 py-2.5 border border-slate-100">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Jarak Hari Ini
+              </p>
+              <p className="mt-0.5 text-sm font-black text-slate-900">
+                {vehicleSettings.todayDistanceKm.toFixed(1)} km
+              </p>
+            </div>
+            <div className="rounded-2xl bg-slate-50 px-3 py-2.5 border border-slate-100">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Odometer Oli
+              </p>
+              <p className="mt-0.5 text-sm font-black text-slate-900">
+                {Math.round(vehicleSettings.kmSinceOilChange)} / {vehicleSettings.oilIntervalKm} km
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] font-bold">
+              <span className="flex items-center gap-1 text-slate-600">
+                <Droplets
+                  className={`h-3.5 w-3.5 ${
+                    oilStatus.status === 'overdue'
+                      ? 'text-red-600'
+                      : oilStatus.status === 'soon'
+                        ? 'text-amber-600'
+                        : 'text-emerald-600'
+                  }`}
+                />
+                {oilStatus.status === 'overdue'
+                  ? 'Waktunya ganti oli motor!'
+                  : oilStatus.status === 'soon'
+                    ? `Segera ganti oli (sisa ${Math.round(oilStatus.remainingKm)} km)`
+                    : `Sisa ${Math.round(oilStatus.remainingKm)} km ke ganti oli`}
+              </span>
+              <span className="tabular-nums text-slate-500">{oilStatus.percent}%</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  oilStatus.status === 'overdue'
+                    ? 'bg-red-500'
+                    : oilStatus.status === 'soon'
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
+                }`}
+                style={{ width: `${oilStatus.percent}%` }}
+              />
+            </div>
+          </div>
         </div>
 
         {/* History */}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Banknote, CheckCircle2, Plus, Receipt, Trash2, X } from 'lucide-react';
-import type { OtherFee, PickupBreakdownItem, RouteStop, TripReceipt } from '../types';
+import { Banknote, CheckCircle2, Fuel, Plus, Receipt, Trash2, X } from 'lucide-react';
+import type { OtherFee, PickupBreakdownItem, RouteStop, TripReceipt, VehicleSettings } from '../types';
 import { formatRupiah, parseRupiahInput, uid } from '../lib/format';
+import { estimateTripFuel } from '../lib/motor';
 
 interface CashierCheckoutModalProps {
   open: boolean;
@@ -9,6 +10,7 @@ interface CashierCheckoutModalProps {
   customerStop: RouteStop | null;
   hasHomeStop: boolean;
   totalDistanceKm: number;
+  vehicleSettings: VehicleSettings;
   onUpdatePickupTotal: (stopId: string, newTotal: number) => void;
   onClose: () => void;
   onComplete: (receipt: TripReceipt) => void;
@@ -20,6 +22,7 @@ export function CashierCheckoutModal({
   customerStop,
   hasHomeStop,
   totalDistanceKm,
+  vehicleSettings,
   onUpdatePickupTotal,
   onClose,
   onComplete,
@@ -52,6 +55,7 @@ export function CashierCheckoutModal({
     paymentMethod === 'exact' ? grandTotal : parseRupiahInput(customerPaidInput);
   const changeAmount = customerPaid - grandTotal;
   const isInsufficient = paymentMethod === 'change' && customerPaid > 0 && changeAmount < 0;
+  const fuelEst = estimateTripFuel(totalDistanceKm * 1000, vehicleSettings);
 
   const handleAddFee = () => {
     const amount = parseRupiahInput(newFeeAmount);
@@ -195,6 +199,14 @@ export function CashierCheckoutModal({
                 </button>
               ))}
             </div>
+            {totalDistanceKm > 0 && (
+              <p className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-600 tabular-nums">
+                <Fuel className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                Modal bensin rute ({totalDistanceKm.toFixed(1)} km): ~
+                <b className="text-slate-900">{formatRupiah(fuelEst.estimatedCost)}</b> (
+                {fuelEst.litersUsed.toFixed(2)} L)
+              </p>
+            )}
           </div>
 
           <div className="border-t border-slate-100 pt-3.5 space-y-2.5">

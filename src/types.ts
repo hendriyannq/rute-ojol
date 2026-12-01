@@ -105,3 +105,21 @@ export interface SearchPlaceResult {
   source: 'photon' | 'nominatim' | 'parsed' | 'gmaps' | 'map';
   isApproxArea?: boolean;
 }
+
+export interface MotorPreset {
+  id: string;
+  name: string;
+  kmPerLiter: number;
+  category: string;
+}
+
+export interface VehicleSettings {
+  motorPresetId: string;
+  motorName: string;
+  kmPerLiter: number;
+  fuelPricePerLiter: number;
+  oilIntervalKm: number;
+  kmSinceOilChange: number;
+  todayDistanceKm: number;
+  todayDistanceDate: string;
+}

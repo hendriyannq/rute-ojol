@@ -7,6 +7,7 @@ import type {
   SavedPlace,
   StopRole,
   TripReceipt,
+  VehicleSettings,
   WalletTransaction,
 } from './types';
 import { clearWatchSafe, getCurrentPositionSafe, watchPositionSafe } from './lib/geolocation';
@@ -17,10 +18,12 @@ import {
   loadRouteDraft,
   loadSavedPlaces,
   loadTransactions,
+  loadVehicleSettings,
   saveDailyTarget,
   saveRouteDraft,
   saveSavedPlaces,
   saveTransactions,
+  saveVehicleSettings,
 } from './lib/storage';
 import { uid } from './lib/format';
 import { PlannerView } from './components/PlannerView';
@@ -28,6 +31,7 @@ import { LocationPickerModal } from './components/LocationPickerModal';
 import { NavigationView } from './components/NavigationView';
 import { CashierCheckoutModal } from './components/CashierCheckoutModal';
 import { WalletView } from './components/WalletView';
+import { MotorSettingsModal } from './components/MotorSettingsModal';
 
 const DEFAULT_FALLBACK_COORDS: LatLng = { lat: -6.175392, lng: 106.827153 };
 
@@ -64,6 +68,14 @@ export function App() {
   const [savedPlaces, setSavedPlaces] = useState<SavedPlace[]>(() => loadSavedPlaces());
   const [transactions, setTransactions] = useState<WalletTransaction[]>(() => loadTransactions());
   const [dailyTarget, setDailyTarget] = useState<number>(() => loadDailyTarget());
+  const [vehicleSettings, setVehicleSettings] = useState<VehicleSettings>(() =>
+    loadVehicleSettings()
+  );
+  const [motorSettingsOpen, setMotorSettingsOpen] = useState(false);
+  const tripDistanceRef = useRef<{ toCustomerKm: number; returnHomeKm: number }>({
+    toCustomerKm: 0,
+    returnHomeKm: 0,
+  });
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -96,6 +108,25 @@ export function App() {
   useEffect(() => {
     saveDailyTarget(dailyTarget);
   }, [dailyTarget]);
+
+  useEffect(() => {
+    saveVehicleSettings(vehicleSettings);
+  }, [vehicleSettings]);
+
+  const addDrivenKm = useCallback((km: number) => {
+    if (!Number.isFinite(km) || km <= 0) return;
+    const roundedKm = Math.round(km * 10) / 10;
+    const today = new Date().toDateString();
+    setVehicleSettings((prev) => {
+      const baseToday = prev.todayDistanceDate === today ? prev.todayDistanceKm : 0;
+      return {
+        ...prev,
+        todayDistanceDate: today,
+        todayDistanceKm: Math.round((baseToday + roundedKm) * 10) / 10,
+        kmSinceOilChange: Math.round((prev.kmSinceOilChange + roundedKm) * 10) / 10,
+      };
+    });
+  }, []);
 
   const refreshGps = useCallback(async () => {
     setRefreshingGps(true);
@@ -308,6 +339,10 @@ export function App() {
     setNavActive(true);
     setRerouting(true);
     const freshRoute = await calculateFullRoute(driverLocation, freshList);
+    tripDistanceRef.current = {
+      toCustomerKm: freshRoute.distanceToCustomerMeters / 1000,
+      returnHomeKm: freshRoute.distanceReturnHomeMeters / 1000,
+    };
     setRoute(freshRoute);
     setRerouting(false);
   };
@@ -402,6 +437,8 @@ export function App() {
 
     setTransactions((prev) => [tx, ...prev]);
     setCashierOpen(false);
+    addDrivenKm(tripDistanceRef.current.toCustomerKm);
+    tripDistanceRef.current.toCustomerKm = 0;
 
     if (customerStop) {
       setCustomerStop({ ...customerStop, completed: true, completedAt: Date.now() });
@@ -428,13 +465,15 @@ export function App() {
   };
 
   const handleFinishHomeTrip = () => {
+    addDrivenKm(tripDistanceRef.current.returnHomeKm);
+    tripDistanceRef.current.returnHomeKm = 0;
     setNavActive(false);
     setPickups([]);
     setCustomerStop(null);
     setHomeStop(null);
     setRoute(null);
     setActiveTab('wallet');
-    showToast('Sudah sampai rumah! Semua penghasilan tersimpan.');
+    showToast('Sudah sampai rumah! Semua penghasilan & km tersimpan.');
   };
 
   const handleClearTrip = () => {
@@ -479,6 +518,8 @@ export function App() {
             calculatingRoute={calculatingRoute}
             optimizing={optimizing}
             savedPlaces={savedPlaces}
+            vehicleSettings={vehicleSettings}
+            onOpenMotorSettings={() => setMotorSettingsOpen(true)}
             onAddStop={(role) => setPickerState({ open: true, role, editingStop: null })}
             onEditStop={(stop) =>
               setPickerState({ open: true, role: stop.role, editingStop: stop })
@@ -494,6 +535,8 @@ export function App() {
           <WalletView
             transactions={transactions}
             dailyTarget={dailyTarget}
+            vehicleSettings={vehicleSettings}
+            onOpenMotorSettings={() => setMotorSettingsOpen(true)}
             onUpdateDailyTarget={setDailyTarget}
             onAddTransaction={(tx) => setTransactions((prev) => [tx, ...prev])}
             onDeleteTransaction={(id) =>
@@ -554,9 +597,35 @@ export function App() {
         customerStop={customerStop}
         hasHomeStop={Boolean(homeStop)}
         totalDistanceKm={totalDistanceKm}
+        vehicleSettings={vehicleSettings}
         onUpdatePickupTotal={handleUpdatePickupTotalInCashier}
         onClose={() => setCashierOpen(false)}
         onComplete={handleCompleteCashier}
+      />
+
+      {/* Motor, Fuel & Oil Settings Modal */}
+      <MotorSettingsModal
+        open={motorSettingsOpen}
+        settings={vehicleSettings}
+        onSave={(next) => {
+          setVehicleSettings(next);
+          showToast('Pengaturan motor & bensin disimpan!');
+        }}
+        onLogOilExpense={(amount) => {
+          setTransactions((prev) => [
+            {
+              id: uid('tx'),
+              type: 'pengeluaran',
+              title: 'Ganti Oli Motor',
+              amount,
+              note: vehicleSettings.motorName,
+              createdAt: Date.now(),
+            },
+            ...prev,
+          ]);
+          showToast('Oli direset & biaya dicatat ke Dompet!');
+        }}
+        onClose={() => setMotorSettingsOpen(false)}
       />
 
       {/* Floating Toast */}

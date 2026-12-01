@@ -11,6 +11,7 @@ import {
   smoothAngle,
 } from '../geo';
 import { formatOsrmInstruction, solveOptimalPickupOrder } from '../routing';
+import { createDefaultVehicleSettings, estimateTripFuel, getOilStatus } from '../motor';
 
 describe('format helpers', () => {
   it('formats and parses Indonesian Rupiah cleanly', () => {
@@ -98,5 +99,26 @@ describe('route optimizer (TSP with fixed start and customer end)', () => {
     expect(formatOsrmInstruction('arrive', undefined, '', 'Warung Bakso')).toBe(
       'Tiba di Warung Bakso'
     );
+  });
+});
+
+describe('motor fuel estimator and oil reminder', () => {
+  it('estimates liters and fuel cost from trip distance and motor efficiency', () => {
+    const settings = {
+      ...createDefaultVehicleSettings(),
+      kmPerLiter: 50,
+      fuelPricePerLiter: 10000,
+    };
+    const est = estimateTripFuel(15000, settings); // 15 km
+    expect(est.distanceKm).toBe(15);
+    expect(est.litersUsed).toBeCloseTo(0.3, 5);
+    expect(est.estimatedCost).toBe(3000);
+  });
+
+  it('computes oil change reminder statuses accurately', () => {
+    const base = createDefaultVehicleSettings();
+    expect(getOilStatus({ ...base, oilIntervalKm: 2000, kmSinceOilChange: 500 }).status).toBe('ok');
+    expect(getOilStatus({ ...base, oilIntervalKm: 2000, kmSinceOilChange: 1750 }).status).toBe('soon');
+    expect(getOilStatus({ ...base, oilIntervalKm: 2000, kmSinceOilChange: 2100 }).status).toBe('overdue');
   });
 });

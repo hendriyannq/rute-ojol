@@ -1,10 +1,12 @@
-import type { RouteStop, SavedPlace, WalletTransaction } from '../types';
+import type { RouteStop, SavedPlace, VehicleSettings, WalletTransaction } from '../types';
+import { createDefaultVehicleSettings } from './motor';
 
 const KEYS = {
   SAVED_PLACES: 'ruteojol_saved_places_v1',
   TRANSACTIONS: 'ruteojol_transactions_v1',
   DAILY_TARGET: 'ruteojol_daily_target_v1',
   ACTIVE_DRAFT: 'ruteojol_draft_v1',
+  VEHICLE_SETTINGS: 'ruteojol_vehicle_v1',
 };
 
 export interface RouteDraft {
@@ -61,4 +63,23 @@ export function loadRouteDraft(): RouteDraft | null {
 
 export function saveRouteDraft(draft: RouteDraft): void {
   safeWrite(KEYS.ACTIVE_DRAFT, draft);
+}
+
+export function loadVehicleSettings(): VehicleSettings {
+  const defaults = createDefaultVehicleSettings();
+  const stored = safeRead<VehicleSettings>(KEYS.VEHICLE_SETTINGS, defaults);
+  const today = new Date().toDateString();
+  if (stored.todayDistanceDate !== today) {
+    return {
+      ...defaults,
+      ...stored,
+      todayDistanceKm: 0,
+      todayDistanceDate: today,
+    };
+  }
+  return { ...defaults, ...stored };
+}
+
+export function saveVehicleSettings(settings: VehicleSettings): void {
+  safeWrite(KEYS.VEHICLE_SETTINGS, settings);
 }

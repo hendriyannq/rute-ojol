@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import {
   ArrowDownUp,
+  Bike,
   ChevronDown,
   ChevronUp,
+  Droplets,
   Edit3,
+  Fuel,
   Home,
   LocateFixed,
   MapPin,
@@ -17,8 +20,9 @@ import {
   Trash2,
   UserCheck,
 } from 'lucide-react';
-import type { CalculatedRoute, LatLng, RouteStop, SavedPlace } from '../types';
+import type { CalculatedRoute, LatLng, RouteStop, SavedPlace, VehicleSettings } from '../types';
 import { formatDistance, formatDuration, formatRupiah } from '../lib/format';
+import { estimateTripFuel, getOilStatus } from '../lib/motor';
 import { MapCanvas } from './MapCanvas';
 
 interface PlannerViewProps {
@@ -34,6 +38,8 @@ interface PlannerViewProps {
   calculatingRoute: boolean;
   optimizing: boolean;
   savedPlaces: SavedPlace[];
+  vehicleSettings: VehicleSettings;
+  onOpenMotorSettings: () => void;
   onAddStop: (role: 'pickup' | 'customer' | 'home') => void;
   onEditStop: (stop: RouteStop) => void;
   onRemoveStop: (stopId: string, role: 'pickup' | 'customer' | 'home') => void;
@@ -57,6 +63,8 @@ export function PlannerView({
   calculatingRoute,
   optimizing,
   savedPlaces,
+  vehicleSettings,
+  onOpenMotorSettings,
   onAddStop,
   onEditStop,
   onRemoveStop,
@@ -71,6 +79,8 @@ export function PlannerView({
   const defaultHomePlace = savedPlaces.find((p) => p.isDefaultHome) ?? savedPlaces[0];
   const hasAnyStop = orderedStops.length > 0;
   const totalEstimatedOrders = pickups.reduce((sum, p) => sum + (p.orderTotal || 0), 0);
+  const fuelEst = route ? estimateTripFuel(route.totalDistanceMeters, vehicleSettings) : null;
+  const oilStatus = getOilStatus(vehicleSettings);
 
   return (
     <div className="flex h-full flex-col bg-[#f6f7f9] animate-fade-slide">
@@ -97,7 +107,25 @@ export function PlannerView({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenMotorSettings}
+            className={`pressable flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-bold ${
+              oilStatus.status === 'overdue'
+                ? 'border-red-200 bg-red-50 text-red-700'
+                : oilStatus.status === 'soon'
+                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                  : 'border-slate-200 bg-white text-slate-700'
+            }`}
+            aria-label="Pengaturan motor dan bensin"
+          >
+            <Bike className="h-3.5 w-3.5" />
+            <span className="max-w-[68px] truncate">{vehicleSettings.kmPerLiter}km/L</span>
+            {oilStatus.status !== 'ok' && (
+              <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+            )}
+          </button>
           {hasAnyStop && (
             <button
               type="button"
@@ -112,14 +140,14 @@ export function PlannerView({
             type="button"
             onClick={onRefreshGps}
             disabled={refreshingGps}
-            className={`pressable flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border ${
+            className={`pressable flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold border ${
               gpsLocked
                 ? 'border-emerald-200 bg-emerald-50/90 text-emerald-800'
                 : 'border-amber-200 bg-amber-50 text-amber-800'
             }`}
           >
             <LocateFixed className={`h-3.5 w-3.5 ${refreshingGps ? 'animate-spin' : ''}`} />
-            {refreshingGps ? 'Mencari...' : 'GPS Saya'}
+            {refreshingGps ? '...' : 'GPS'}
           </button>
         </div>
       </header>
@@ -210,6 +238,51 @@ export function PlannerView({
                     </span>
                   )}
                 </div>
+              )}
+
+              {fuelEst && route && route.totalDistanceMeters > 0 && (
+                <div className="flex items-center justify-between gap-2 rounded-2xl bg-slate-50 border border-slate-200/70 px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Fuel className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <div className="min-w-0 tabular-nums">
+                      <p className="font-bold text-slate-900 truncate">
+                        Bensin ~{fuelEst.litersUsed.toFixed(2)} L • Modal{' '}
+                        <span className="text-emerald-700">{formatRupiah(fuelEst.estimatedCost)}</span>
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {vehicleSettings.motorName} ({vehicleSettings.kmPerLiter} km/L @{' '}
+                        {formatRupiah(vehicleSettings.fuelPricePerLiter)}/L)
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenMotorSettings}
+                    className="pressable shrink-0 rounded-full bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700"
+                  >
+                    Ubah
+                  </button>
+                </div>
+              )}
+
+              {oilStatus.status !== 'ok' && (
+                <button
+                  type="button"
+                  onClick={onOpenMotorSettings}
+                  className={`pressable flex w-full items-center justify-between rounded-2xl px-3.5 py-2 text-xs font-bold border ${
+                    oilStatus.status === 'overdue'
+                      ? 'bg-red-50 border-red-200 text-red-800'
+                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Droplets className="h-3.5 w-3.5" />
+                    {oilStatus.status === 'overdue'
+                      ? 'Sudah waktunya ganti oli motor!'
+                      : `Ganti oli tinggal ${Math.round(oilStatus.remainingKm)} km lagi`}
+                  </span>
+                  <span className="underline">Cek</span>
+                </button>
               )}
 
               {route?.isEstimatedFallback && (

@@ -4,6 +4,7 @@ import { KeepAwake } from '@capacitor-community/keep-awake';
 import {
   ArrowLeft,
   ArrowUp,
+  BellRing,
   CheckCircle2,
   ChevronUp,
   Compass,
@@ -22,6 +23,7 @@ import type { CalculatedRoute, LatLng, RouteStop, TurnStep } from '../types';
 import { distanceToPolylineMeters, haversineMeters } from '../lib/geo';
 import { formatDistance, formatDuration, formatRupiah, parseRupiahInput } from '../lib/format';
 import { resetSpeechHistory, speakNav } from '../lib/tts';
+import { triggerArrivalFeedback } from '../lib/haptics';
 import { MapCanvas } from './MapCanvas';
 
 interface NavigationViewProps {
@@ -83,6 +85,8 @@ export function NavigationView({
 
   const [stepIndex, setStepIndex] = useState(0);
   const lastRerouteAtRef = useRef(0);
+  const notifiedArrivalIdsRef = useRef<Set<string>>(new Set());
+  const [arrivedStopPromptId, setArrivedStopPromptId] = useState<string | null>(null);
 
   // Auto-recenter back to driver POV 5 seconds after manual map pan
   useEffect(() => {
@@ -165,6 +169,28 @@ export function NavigationView({
         onRequestReroute();
       }
     }
+
+    // Arrival detection (< 40m radius from current stop)
+    const distToStop = haversineMeters(driverLocation, currentStop.coords);
+    if (distToStop <= 40 && !notifiedArrivalIdsRef.current.has(currentStop.id)) {
+      notifiedArrivalIdsRef.current.add(currentStop.id);
+      setArrivedStopPromptId(currentStop.id);
+      triggerArrivalFeedback();
+      if (voiceOn) {
+        const arriveMsg =
+          currentStop.role === 'customer'
+            ? 'Anda sudah sampai di rumah pelanggan. Silakan buka kasir.'
+            : currentStop.role === 'home'
+              ? 'Anda sudah sampai di lokasi pulang.'
+              : `Anda sudah sampai di ${currentStop.name}.`;
+        speakNav(arriveMsg, `arrive_${currentStop.id}`);
+      }
+    } else if (distToStop > 85 && notifiedArrivalIdsRef.current.has(currentStop.id)) {
+      notifiedArrivalIdsRef.current.delete(currentStop.id);
+      if (arrivedStopPromptId === currentStop.id) {
+        setArrivedStopPromptId(null);
+      }
+    }
   }, [
     driverLocation,
     route,
@@ -176,6 +202,7 @@ export function NavigationView({
     voiceOn,
     rerouting,
     onRequestReroute,
+    arrivedStopPromptId,
   ]);
 
   const currentStep = activeSteps[stepIndex] ?? activeSteps[0];
@@ -459,6 +486,82 @@ export function NavigationView({
           </button>
         )}
       </div>
+
+      {/* Auto-Arrival Big Action Overlay (< 40m radius) */}
+      {arrivedStopPromptId === currentStop.id && !completingStop && (
+        <div className="fixed inset-x-4 bottom-6 z-40 mx-auto max-w-md rounded-3xl border-2 border-emerald-500 bg-white p-4 shadow-2xl space-y-3 animate-modal-pop">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 animate-pulse">
+                <BellRing className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                  Sudah Sampai (&lt; 40 m)
+                </p>
+                <h3 className="text-base font-black text-slate-900">{currentStop.name}</h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setArrivedStopPromptId(null)}
+              className="pressable rounded-full bg-slate-100 p-2 text-slate-500"
+              aria-label="Tutup notifikasi sampai"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {currentStop.orderItems && (
+            <p className="rounded-2xl bg-slate-50 px-3 py-2 text-xs text-slate-800">
+              <b>Pesanan: </b>
+              {currentStop.orderItems}
+            </p>
+          )}
+
+          {currentStop.role === 'pickup' && (
+            <button
+              type="button"
+              onClick={() => {
+                setArrivedStopPromptId(null);
+                openQuickComplete(currentStop);
+              }}
+              className="pressable flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-sm font-black text-white shadow-md"
+            >
+              <CheckCircle2 className="h-5 w-5" />
+              Catat Harga & Lanjut ke Titik Berikutnya
+            </button>
+          )}
+
+          {currentStop.role === 'customer' && (
+            <button
+              type="button"
+              onClick={() => {
+                setArrivedStopPromptId(null);
+                onOpenCashier();
+              }}
+              className="pressable flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-600 py-4 text-sm font-black text-white shadow-md"
+            >
+              <CheckCircle2 className="h-5 w-5" />
+              Buka Kasir Pelanggan Sekarang
+            </button>
+          )}
+
+          {currentStop.role === 'home' && (
+            <button
+              type="button"
+              onClick={() => {
+                setArrivedStopPromptId(null);
+                onFinishHomeTrip();
+              }}
+              className="pressable flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-sm font-black text-white shadow-md"
+            >
+              <Flag className="h-5 w-5" />
+              Selesaikan Perjalanan
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Quick Finish Pickup Sheet */}
       {completingStop && (

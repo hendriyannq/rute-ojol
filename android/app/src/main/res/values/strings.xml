@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RuteOjol</string>
+    <string name="title_activity_main">RuteOjol</string>
+    <string name="package_name">id.ruteojol.app</string>
+    <string name="custom_url_scheme">id.ruteojol.app</string>
+</resources>
